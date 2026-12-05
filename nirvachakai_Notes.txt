@@ -1,0 +1,99 @@
+
+Run this application from Local
+
+cd C:\CursorProjects\nirvachak-ai
+dotnet run --project Nirvachak_AI.csproj -c Release
+
+http://localhost:5211
+
+https://nirvachakai.up.railway.app
+https://nirvachakai.up.railway.app/marketing.html
+
+
+**SuperAdmin**		superadmin@nirvachak.ai /	SuperAdmin@123
+**Admin**		admin@election.com /		Admin@123		Pune Cantonment
+**Campaign Manager**	manager@election.com /		Manager@123		Pune Cantonment
+**Field Worker**	worker@election.com /		Worker@123		Pune Cantonment
+
+Booth Agent1		boothagent1@election.com /	Booth@123		
+Booth Agent		boothagent@election.com /	Booth@123		
+
+Voter Manager		VoterManagerJaipurINC@election.com / VoterManager@123
+Voter Manager		VoterManagerJaipurBJP@election.com / VoterManager@123
+
+
+
+<<<<<< Dhampur >>>>> 
+
+**Admin**		admindpr@election.com /	Admin@123	
+**Campaign Manager**	managerdpr@election.com / Manager@123
+**Field Worker**	workerdpr@election.com / Worker@123
+Booth Agent1		boothagent1dpr@election.com / Booth@123	[ Booth 1,2,3 ]	
+Booth Agent2		boothagent2dpr@election.com / Booth@123	[ Booth 4]
+Voter Manager		VoterManagerdprC@election.com / VoterManager@123 [ Having Access on voter List Only ]
+
+
+---------------------------------------------------------------------------------------------------
+Database Information:
+
+mysql://root:sBBFxSDQJRVKqdNtKItECGxmJlEnDOjz@hayabusa.proxy.rlwy.net:35492/railway
+
+Server=hayabusa.proxy.rlwy.net;
+Port=3306; AND 35492
+Database=railway;
+User=root;
+Password=sBBFxSDQJRVKqdNtKItECGxmJlEnDOjz;
+CharSet=utf8mb4;
+
+
+
+---------------------------------------------------------------------------------------------------
+Just to validate if thing are working fine at Railway
+
+https://nirvachakai.up.railway.app/health
+
+Marketing: - https://nirvachakai.up.railway.app/marketing.html
+Data Security : https://nirvachakai.up.railway.app/legal/data-security-addendum.html
+
+Privacy: - https://nirvachakai.up.railway.app/privacy.html
+
+
+
+How to get the APK
+Option 1 — EAS Build (recommended, no Android SDK needed)
+
+cd C:\CursorProjects\nirvachak-ai\mobile
+npm install -g eas-cli         # once
+eas login                      # once, uses your Expo account
+eas build:configure            # once per project (creates eas.json if missing)
+eas build --platform android --profile preview
+
+
+
+cd C:\CursorProjects\nirvachak-ai\mobile
+npx eas-cli@latest login
+npx eas-cli@latest build:configure
+npx eas-cli@latest build --platform android --profile preview
+
+https://expo.dev/accounts/tapansingh/projects/nirvachak-ai-mobile/builds/8b120dc8-88e9-456b-988b-ca37ee8daa24
+
+
+
+If it's been stuck for over 2 hours
+That's unusual. Options:
+•	Cancel the build on the Expo dashboard and re-run npx eas-cli@latest build --platform android --profile preview.
+•	Check https://status.expo.dev for any ongoing Expo incidents.
+
+
+
+
+************************************************************************************************************************************************************
+
+FZS1923309	Lakshman Singh S/O Himmat Singh 56 / M
+
+
+Voter Consent Form: This page required Voter consent, then only can have there PI data etc.
+	https://nirvachakai.up.railway.app/Survey
+
+
+Voter Consent Analytics

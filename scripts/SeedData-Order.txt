@@ -1,0 +1,24 @@
+Load Test Data for A newly Added Consitvancy [ After Create Consitvancy Manually by Application and to Load Voter's data in System ]
+
+
+•	seed: scripts/seed_test_data_constituency_2.sql
+•	missing fix: scripts/seed_missing_modules_constituency_2.sql
+•	rollback: scripts/rollback_test_data_constituency_2.sql
+•	dry-run rollback: scripts/rollback_test_data_constituency_2_dry_run.sql
+
+
+Roll Back If Need
+
+
+I have already updated scripts/seed_test_data_constituency_2.sql to fix the likely MySQL Workbench breakpoints (especially around voter lookups after Announcements).
+
+Recommended order
+1.	Run dry-run first:
+		scripts/rollback_test_data_constituency_2_dry_run.sql
+2.	Run rollback:
+		scripts/rollback_test_data_constituency_2.sql
+3.	Run updated seed:
+		scripts/seed_test_data_constituency_2.sql
+4.	Run updated seed:
+		scripts/seed_missing_modules_constituency_2.sql
+		

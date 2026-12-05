@@ -47,6 +47,12 @@ public class IndexModel : PageModel
     public string? SelectedCandidateIds { get; set; }
 
     public List<SurveyCandidate> Candidates { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int TotalPages { get; set; }
+    public int PageSize { get; } = 200;
+
+    [BindProperty(SupportsGet = true)]
+    public int CurrentPage { get; set; } = 1;
 
     // Printer's personal candidate profile (Voter/Booth Manager use case).
     // When present, takes priority over the constituency-wide Candidates list.
@@ -56,6 +62,7 @@ public class IndexModel : PageModel
     {
         var user = await _userManager.GetUserAsync(User);
         var assignedBooths = ParseAssignedBooths(user?.AssignedBoothNumbers);
+        CurrentPage = Math.Max(1, CurrentPage);
 
         IsAdmin = user?.Role == UserRole.SuperAdmin;
 
@@ -88,9 +95,14 @@ public class IndexModel : PageModel
                 (v.MobileNumber != null && v.MobileNumber.Contains(s)));
         }
 
+        TotalCount = await query.CountAsync();
+        TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+        CurrentPage = Math.Min(CurrentPage, TotalPages);
+
         Voters = await query
             .OrderBy(v => v.BoothNumber).ThenBy(v => v.SerialNumber)
-            .Take(200)
+            .Skip((CurrentPage - 1) * PageSize)
+            .Take(PageSize)
             .ToListAsync();
 
         IQueryable<Voter> allQuery = _db.Voters.Where(v => !v.IsDeleted);

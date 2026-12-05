@@ -40,6 +40,7 @@
                     </select>
                 </div>
                 <div>
+                    <input type="hidden" name="CurrentPage" value="1" />
                     <label class="form-label form-label-sm mb-1 fw-semibold d-block" style="visibility:hidden">.</label>
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="bi bi-funnel me-1"></i>Apply
@@ -62,6 +63,7 @@
                     <input type="hidden" name="BoothFilter" value="@Model.BoothFilter" />
                     <input type="hidden" name="Search" value="@Model.Search" />
                     <input type="hidden" name="SelectedCandidateIds" value="@Model.SelectedCandidateIds" />
+                    <input type="hidden" name="CurrentPage" value="@Model.CurrentPage" />
                     <div class="form-check form-switch mt-1">
                         <input class="form-check-input" type="checkbox" role="switch"
                                id="chkPhotos" name="IncludeCandidatePhotos" value="true"
@@ -113,11 +115,40 @@
 
     @if (Model.Voters.Any())
     {
+        var from = ((Model.CurrentPage - 1) * Model.PageSize) + 1;
+        var to = Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalCount);
         <div class="alert alert-info py-2 mb-3 d-flex align-items-center gap-2">
             <i class="bi bi-info-circle-fill"></i>
-            <span>Showing <strong>@Model.Voters.Count</strong> slip(s) - <strong>@filterLabel</strong>.
+            <span>Showing <strong>@Model.Voters.Count</strong> slip(s) (rows <strong>@from-@to</strong> of <strong>@Model.TotalCount</strong>) - <strong>@filterLabel</strong>.
             Use <strong>Print / PDF</strong> to print or save as PDF in
             <strong><span id="colCountLabel">3</span>-column</strong> layout.</span>
+        </div>
+    }
+
+    @if (Model.TotalPages > 1)
+    {
+        int cur = Model.CurrentPage;
+        int total = Model.TotalPages;
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <small class="text-muted">Page @cur of @total</small>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(cur <= 1 ? "disabled" : "")"
+                   asp-page="/VoterSlips/Index"
+                   asp-route-currentPage="@(cur - 1)"
+                   asp-route-constituencyFilter="@Model.ConstituencyFilter"
+                   asp-route-boothFilter="@Model.BoothFilter"
+                   asp-route-search="@Model.Search"
+                   asp-route-includeCandidatePhotos="@Model.IncludeCandidatePhotos"
+                   asp-route-selectedCandidateIds="@Model.SelectedCandidateIds">Previous</a>
+                <a class="btn btn-outline-secondary @(cur >= total ? "disabled" : "")"
+                   asp-page="/VoterSlips/Index"
+                   asp-route-currentPage="@(cur + 1)"
+                   asp-route-constituencyFilter="@Model.ConstituencyFilter"
+                   asp-route-boothFilter="@Model.BoothFilter"
+                   asp-route-search="@Model.Search"
+                   asp-route-includeCandidatePhotos="@Model.IncludeCandidatePhotos"
+                   asp-route-selectedCandidateIds="@Model.SelectedCandidateIds">Next</a>
+            </div>
         </div>
     }
 </div>
@@ -171,6 +202,33 @@
                                     }
                                 </div>
                             </div>
+
+@if (Model.TotalPages > 1)
+{
+    int cur = Model.CurrentPage;
+    int total = Model.TotalPages;
+    <div class="no-print d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Page @cur of @total</small>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary @(cur <= 1 ? "disabled" : "")"
+               asp-page="/VoterSlips/Index"
+               asp-route-currentPage="@(cur - 1)"
+               asp-route-constituencyFilter="@Model.ConstituencyFilter"
+               asp-route-boothFilter="@Model.BoothFilter"
+               asp-route-search="@Model.Search"
+               asp-route-includeCandidatePhotos="@Model.IncludeCandidatePhotos"
+               asp-route-selectedCandidateIds="@Model.SelectedCandidateIds">Previous</a>
+            <a class="btn btn-outline-secondary @(cur >= total ? "disabled" : "")"
+               asp-page="/VoterSlips/Index"
+               asp-route-currentPage="@(cur + 1)"
+               asp-route-constituencyFilter="@Model.ConstituencyFilter"
+               asp-route-boothFilter="@Model.BoothFilter"
+               asp-route-search="@Model.Search"
+               asp-route-includeCandidatePhotos="@Model.IncludeCandidatePhotos"
+               asp-route-selectedCandidateIds="@Model.SelectedCandidateIds">Next</a>
+        </div>
+    </div>
+}
                         }
                         else if (Model.IncludeCandidatePhotos && Model.Candidates.Any())
                         {

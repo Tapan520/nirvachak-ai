@@ -45,6 +45,9 @@ User=root;
 Password=sBBFxSDQJRVKqdNtKItECGxmJlEnDOjz;
 CharSet=utf8mb4;
 
+    "DefaultConnection": "Server=localhost;Port=3306;Database=nirvachak_ai;User=root;Password=root123;CharSet=utf8mb4;"
+    "DefaultConnection": "Server=hayabusa.proxy.rlwy.net;Port=35492;Database=railway;User=root;Password=sBBFxSDQJRVKqdNtKItECGxmJlEnDOjz;CharSet=utf8mb4;"
+
 
 
 ---------------------------------------------------------------------------------------------------
@@ -96,4 +99,4 @@ Voter Consent Form: This page required Voter consent, then only can have there P
 	https://nirvachakai.up.railway.app/Survey
 
 
-Voter Consent Analytics
+Voter Consent Analytics -> Pending Send Link

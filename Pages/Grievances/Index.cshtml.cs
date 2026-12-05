@@ -31,6 +31,8 @@ public class IndexModel : PageModel
 
     [BindProperty(SupportsGet = true)]
     public string? PriorityFilter { get; set; }
+    [BindProperty(SupportsGet = true)]
+    public int Page { get; set; } = 1;
 
     public List<Constituency> Constituencies { get; set; } = new();
     public List<Ward> Wards { get; set; } = new();
@@ -39,6 +41,10 @@ public class IndexModel : PageModel
     public int OpenCount { get; set; }
     public int InProgressCount { get; set; }
     public int ResolvedCount { get; set; }
+    public int CurrentPage { get; set; }
+    public int TotalPages { get; set; }
+    public int TotalCount { get; set; }
+    private const int PageSize = 50;
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -67,7 +73,7 @@ public class IndexModel : PageModel
 
         IQueryable<Grievance> query = _db.Grievances
             .Include(g => g.Constituency)
-            .OrderByDescending(g => g.ReportedAt);
+            .AsNoTracking();
 
         if (isAdmin)
         {
@@ -86,10 +92,19 @@ public class IndexModel : PageModel
         if (!string.IsNullOrEmpty(PriorityFilter) && Enum.TryParse<GrievancePriority>(PriorityFilter, out var prio))
             query = query.Where(g => g.Priority == prio);
 
-        Grievances = await query.ToListAsync();
-        OpenCount = Grievances.Count(g => g.Status == GrievanceStatus.Open);
-        InProgressCount = Grievances.Count(g => g.Status == GrievanceStatus.InProgress);
-        ResolvedCount = Grievances.Count(g => g.Status == GrievanceStatus.Resolved);
+        TotalCount = await query.CountAsync();
+        OpenCount = await query.CountAsync(g => g.Status == GrievanceStatus.Open);
+        InProgressCount = await query.CountAsync(g => g.Status == GrievanceStatus.InProgress);
+        ResolvedCount = await query.CountAsync(g => g.Status == GrievanceStatus.Resolved);
+
+        TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+        CurrentPage = Math.Max(1, Math.Min(Page, TotalPages));
+
+        Grievances = await query
+            .OrderByDescending(g => g.ReportedAt)
+            .Skip((CurrentPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToListAsync();
         return Page();
     }
 }

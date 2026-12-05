@@ -94,4 +94,24 @@
             </table>
         </div>
     </div>
+    @if (Model.TotalPages > 1)
+    {
+        int cur = Model.CurrentPage;
+        int total = Model.TotalPages;
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">Page @cur of @total (@Model.TotalCount reports)</small>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(cur <= 1 ? "disabled" : "")"
+                   asp-page="/FieldReports/Index"
+                   asp-route-page="@(cur - 1)"
+                   asp-route-constituencyFilter="@Model.ConstituencyFilter"
+                   asp-route-workerFilter="@Model.WorkerFilter">Previous</a>
+                <a class="btn btn-outline-secondary @(cur >= total ? "disabled" : "")"
+                   asp-page="/FieldReports/Index"
+                   asp-route-page="@(cur + 1)"
+                   asp-route-constituencyFilter="@Model.ConstituencyFilter"
+                   asp-route-workerFilter="@Model.WorkerFilter">Next</a>
+            </div>
+        </div>
+    }
 </div>

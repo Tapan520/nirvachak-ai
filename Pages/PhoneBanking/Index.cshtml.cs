@@ -32,12 +32,23 @@ public class IndexModel : PageModel
     public int TalkedCount { get; set; }
     public int NoAnswerCount { get; set; }
     public int CallBackCount { get; set; }
+    public int CallsPageSize { get; } = 50;
+    public int PendingPageSize { get; } = 50;
+    public int CallsCurrentPage { get; set; } = 1;
+    public int PendingCurrentPage { get; set; } = 1;
+    public int CallsTotalPages { get; set; }
+    public int PendingTotalPages { get; set; }
+
+    [BindProperty(SupportsGet = true)] public int? CallsPage { get; set; }
+    [BindProperty(SupportsGet = true)] public int? PendingPage { get; set; }
 
     public async Task OnGetAsync()
     {
         var user = await _userManager.GetUserAsync(User);
         var isSuperAdmin = user?.Role == UserRole.SuperAdmin;
         int? cId = user?.ConstituencyId;
+        CallsCurrentPage = Math.Max(1, CallsPage ?? 1);
+        PendingCurrentPage = Math.Max(1, PendingPage ?? 1);
         // Non-SuperAdmin users are always scoped to their own constituency
         var todayStart = DateTime.UtcNow.Date;
 
@@ -51,24 +62,39 @@ public class IndexModel : PageModel
         if (cId.HasValue) callQ = callQ.Where(c => c.ConstituencyId == cId.Value);
         else if (!isSuperAdmin) return; // no constituency and not superadmin — nothing to show
 
-        TodaysCalls = await callQ
-            .Where(c => c.CalledAt >= todayStart)
-            .OrderByDescending(c => c.CalledAt).Take(50).ToListAsync();
+        var todayCallsQ = callQ.Where(c => c.CalledAt >= todayStart);
 
-        TotalCallsToday = TodaysCalls.Count;
-        TalkedCount    = TodaysCalls.Count(c => c.Outcome == CallOutcome.Talked);
-        NoAnswerCount  = TodaysCalls.Count(c => c.Outcome == CallOutcome.NoAnswer);
-        CallBackCount  = TodaysCalls.Count(c => c.Outcome == CallOutcome.CallBack);
+        TotalCallsToday = await todayCallsQ.CountAsync();
+        TalkedCount    = await todayCallsQ.CountAsync(c => c.Outcome == CallOutcome.Talked);
+        NoAnswerCount  = await todayCallsQ.CountAsync(c => c.Outcome == CallOutcome.NoAnswer);
+        CallBackCount  = await todayCallsQ.CountAsync(c => c.Outcome == CallOutcome.CallBack);
+
+        CallsTotalPages = Math.Max(1, (int)Math.Ceiling(TotalCallsToday / (double)CallsPageSize));
+        CallsCurrentPage = Math.Min(CallsCurrentPage, CallsTotalPages);
+
+        TodaysCalls = await todayCallsQ
+            .OrderByDescending(c => c.CalledAt)
+            .Skip((CallsCurrentPage - 1) * CallsPageSize)
+            .Take(CallsPageSize)
+            .ToListAsync();
 
         // Voters with mobile number not yet called today
-        var calledVoterIds = TodaysCalls.Select(c => c.VoterId).ToHashSet();
         IQueryable<Voter> voterQ = _db.Voters.Where(v => !v.IsDeleted && v.MobileNumber != null);
         if (!isSuperAdmin && cId.HasValue) voterQ = voterQ.Where(v => v.ConstituencyId == cId.Value);
-        PendingCallVoters = await voterQ
-            .Where(v => !calledVoterIds.Contains(v.Id)
-                && (v.Sentiment == VoterSentiment.Floating || v.Sentiment == VoterSentiment.Unknown))
+
+        var pendingCallQ = voterQ
+            .Where(v => !todayCallsQ.Select(c => c.VoterId).Contains(v.Id)
+                && (v.Sentiment == VoterSentiment.Floating || v.Sentiment == VoterSentiment.Unknown));
+
+        var pendingCount = await pendingCallQ.CountAsync();
+        PendingTotalPages = Math.Max(1, (int)Math.Ceiling(pendingCount / (double)PendingPageSize));
+        PendingCurrentPage = Math.Min(PendingCurrentPage, PendingTotalPages);
+
+        PendingCallVoters = await pendingCallQ
             .OrderBy(v => v.BoothNumber).ThenBy(v => v.SerialNumber)
-            .Take(20).ToListAsync();
+            .Skip((PendingCurrentPage - 1) * PendingPageSize)
+            .Take(PendingPageSize)
+            .ToListAsync();
 
         if (user?.ConstituencyId.HasValue == true)
         {

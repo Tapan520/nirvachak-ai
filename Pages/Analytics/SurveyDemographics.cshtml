@@ -132,14 +132,14 @@
     </li>
     <li class="nav-item">
         <a class="nav-link @(activeTab == "completed" ? "active" : "")"
-           href="?FilterTab=completed&FilterBooth=@Model.FilterBooth&FilterWard=@Model.FilterWard&SelectedConstituencyId=@Model.SelectedConstituencyId">
+           href="?FilterTab=completed&FilterBooth=@Model.FilterBooth&FilterWard=@Model.FilterWard&SelectedConstituencyId=@Model.SelectedConstituencyId&CompletedPage=1">
             <i class="bi bi-check2-circle me-1"></i>Completed
             <span class="badge bg-success ms-1">@Model.CompletedCount</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link @(activeTab == "pending" ? "active" : "")"
-           href="?FilterTab=pending&FilterBooth=@Model.FilterBooth&FilterWard=@Model.FilterWard&SelectedConstituencyId=@Model.SelectedConstituencyId">
+           href="?FilterTab=pending&FilterBooth=@Model.FilterBooth&FilterWard=@Model.FilterWard&SelectedConstituencyId=@Model.SelectedConstituencyId&PendingPage=1">
             <i class="bi bi-hourglass-split me-1"></i>Pending - Send Link
             <span class="badge bg-danger ms-1">@Model.PendingCount</span>
         </a>
@@ -302,7 +302,7 @@
             <span class="fw-semibold small">
                 <i class="bi bi-check2-circle me-2 text-success"></i>
                 Voters Who Completed the Survey
-                <span class="badge bg-success ms-2">@Model.CompletedVoters.Count</span>
+                <span class="badge bg-success ms-2">@Model.CompletedCount</span>
             </span>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <input type="text" id="completedSearch"
@@ -384,7 +384,33 @@
         {
             <div class="card-footer text-muted small">
                 Showing <span id="completedVisibleCount">@Model.CompletedVoters.Count</span>
-                of @Model.CompletedVoters.Count completed voter(s).
+                of @Model.CompletedCount completed voter(s)
+                @if (Model.CompletedFrom > 0)
+                {
+                    <span>(rows @Model.CompletedFrom-@Model.CompletedTo)</span>
+                }
+            </div>
+        }
+        @if (Model.TotalCompletedPages > 1)
+        {
+            <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center">
+                <small class="text-muted">Page @Model.CompletedPage of @Model.TotalCompletedPages</small>
+                <div class="btn-group btn-group-sm">
+                    <a class="btn btn-outline-secondary @(Model.CompletedPage <= 1 ? "disabled" : "")"
+                       asp-page="/Analytics/SurveyDemographics"
+                       asp-route-FilterTab="completed"
+                       asp-route-FilterBooth="@Model.FilterBooth"
+                       asp-route-FilterWard="@Model.FilterWard"
+                       asp-route-SelectedConstituencyId="@Model.SelectedConstituencyId"
+                       asp-route-CompletedPage="@(Model.CompletedPage - 1)">Previous</a>
+                    <a class="btn btn-outline-secondary @(Model.CompletedPage >= Model.TotalCompletedPages ? "disabled" : "")"
+                       asp-page="/Analytics/SurveyDemographics"
+                       asp-route-FilterTab="completed"
+                       asp-route-FilterBooth="@Model.FilterBooth"
+                       asp-route-FilterWard="@Model.FilterWard"
+                       asp-route-SelectedConstituencyId="@Model.SelectedConstituencyId"
+                       asp-route-CompletedPage="@(Model.CompletedPage + 1)">Next</a>
+                </div>
             </div>
         }
     </div>
@@ -432,7 +458,7 @@
             <span class="fw-semibold small">
                 <i class="bi bi-hourglass-split me-2 text-danger"></i>
                 Voters Yet to Complete the Survey
-                <span class="badge bg-danger ms-2">@Model.PendingVoters.Count</span>
+                <span class="badge bg-danger ms-2">@Model.PendingCount</span>
             </span>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="text-muted small">
@@ -528,6 +554,33 @@
                 </table>
             </div>
         </div>
+        @if (Model.TotalPendingPages > 1)
+        {
+            <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center">
+                <small class="text-muted">Page @Model.PendingPage of @Model.TotalPendingPages
+                    @if (Model.PendingFrom > 0)
+                    {
+                        <span>(rows @Model.PendingFrom-@Model.PendingTo)</span>
+                    }
+                </small>
+                <div class="btn-group btn-group-sm">
+                    <a class="btn btn-outline-secondary @(Model.PendingPage <= 1 ? "disabled" : "")"
+                       asp-page="/Analytics/SurveyDemographics"
+                       asp-route-FilterTab="pending"
+                       asp-route-FilterBooth="@Model.FilterBooth"
+                       asp-route-FilterWard="@Model.FilterWard"
+                       asp-route-SelectedConstituencyId="@Model.SelectedConstituencyId"
+                       asp-route-PendingPage="@(Model.PendingPage - 1)">Previous</a>
+                    <a class="btn btn-outline-secondary @(Model.PendingPage >= Model.TotalPendingPages ? "disabled" : "")"
+                       asp-page="/Analytics/SurveyDemographics"
+                       asp-route-FilterTab="pending"
+                       asp-route-FilterBooth="@Model.FilterBooth"
+                       asp-route-FilterWard="@Model.FilterWard"
+                       asp-route-SelectedConstituencyId="@Model.SelectedConstituencyId"
+                       asp-route-PendingPage="@(Model.PendingPage + 1)">Next</a>
+                </div>
+            </div>
+        }
     </div>
 }
 

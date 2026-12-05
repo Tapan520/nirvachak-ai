@@ -20,9 +20,14 @@ public class IndexModel : PageModel
     public List<Constituency> Constituencies { get; set; } = new();
     public bool IsAdmin { get; set; }
     public bool IsManager { get; set; }
+    public int CurrentPage { get; set; } = 1;
+    public int TotalPages { get; set; }
+    public int TotalCount { get; set; }
+    private const int PageSize = 50;
 
     [BindProperty(SupportsGet = true)] public int? ConstituencyFilter { get; set; }
     [BindProperty(SupportsGet = true)] public string? WorkerFilter { get; set; }
+    [BindProperty(SupportsGet = true)] public int Page { get; set; } = 1;
 
     public async Task OnGetAsync()
     {
@@ -45,7 +50,14 @@ public class IndexModel : PageModel
         if (!string.IsNullOrEmpty(WorkerFilter))
             q = q.Where(r => r.WorkerName.Contains(WorkerFilter));
 
-        Reports = await q.OrderByDescending(r => r.ReportDate).ToListAsync();
+        TotalCount = await q.CountAsync();
+        TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+        CurrentPage = Math.Max(1, Math.Min(Page, TotalPages));
+
+        Reports = await q.OrderByDescending(r => r.ReportDate)
+            .Skip((CurrentPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToListAsync();
     }
 
     public async Task<IActionResult> OnPostReviewAsync(int id, FieldReportStatus status, string? reviewerNotes)

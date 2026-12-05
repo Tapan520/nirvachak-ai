@@ -27,6 +27,8 @@ public class SurveyDemographicsModel : PageModel
     [BindProperty(SupportsGet = true)] public string? FilterWard  { get; set; }
     [BindProperty(SupportsGet = true)] public string? FilterTab   { get; set; } = "analytics";
     [BindProperty(SupportsGet = true)] public int?    SelectedConstituencyId { get; set; }
+    [BindProperty(SupportsGet = true)] public int CompletedPage { get; set; } = 1;
+    [BindProperty(SupportsGet = true)] public int PendingPage { get; set; } = 1;
 
     public bool IsAdmin       { get; set; }
     public bool CanViewStats  { get; set; }
@@ -63,6 +65,13 @@ public class SurveyDemographicsModel : PageModel
     public List<VoterCompletionRow> CompletedVoters { get; set; } = new();
     public List<VoterPendingRow>    PendingVoters   { get; set; } = new();
     public string SurveyBaseUrl { get; set; } = string.Empty;
+    public int PageSize { get; } = 100;
+    public int TotalCompletedPages { get; set; }
+    public int TotalPendingPages { get; set; }
+    public int CompletedFrom { get; set; }
+    public int CompletedTo { get; set; }
+    public int PendingFrom { get; set; }
+    public int PendingTo { get; set; }
 
     public record VoterCompletionRow(
         int VoterId, string Name, string VoterEpic,
@@ -75,6 +84,10 @@ public class SurveyDemographicsModel : PageModel
 
     public async Task OnGetAsync()
     {
+        var activeTab = (FilterTab ?? "analytics").ToLowerInvariant();
+        CompletedPage = Math.Max(1, CompletedPage);
+        PendingPage = Math.Max(1, PendingPage);
+
         var user = await _userManager.GetUserAsync(User);
         IsAdmin      = user?.Role == UserRole.SuperAdmin;
         CanViewStats = user?.Role is UserRole.Admin or UserRole.SuperAdmin or UserRole.CampaignManager or UserRole.Candidate;
@@ -102,7 +115,7 @@ public class SurveyDemographicsModel : PageModel
         if (!string.IsNullOrEmpty(FilterWard))
             voterQuery = voterQuery.Where(v => v.WardNumber == FilterWard);
 
-        var voterIds = await voterQuery.Select(v => v.Id).ToListAsync();
+        var scopedVoterIds = voterQuery.Select(v => v.Id);
 
         // Populate filter dropdown options
         AvailableBooths = await voterQuery.Select(v => v.BoothNumber).Distinct().OrderBy(b => b).ToListAsync();
@@ -110,107 +123,182 @@ public class SurveyDemographicsModel : PageModel
                             .Select(v => v.WardNumber!).Distinct().OrderBy(w => w).ToListAsync();
 
         // Completions within scope
-        var completions = await _db.SurveyCompletions
-            .Where(c => voterIds.Contains(c.VoterId))
-            .AsNoTracking().ToListAsync();
+        var completionsInScope = _db.SurveyCompletions.Where(c => scopedVoterIds.Contains(c.VoterId));
 
-        var completedVoterIds = completions.Select(c => c.VoterId).ToHashSet();
-
-        TotalVoters    = voterIds.Count;
-        CompletedCount = completions.Count;
+        TotalVoters    = await voterQuery.CountAsync();
+        CompletedCount = await completionsInScope.CountAsync();
         PendingCount   = TotalVoters - CompletedCount;
         CompletionRate = TotalVoters > 0 ? Math.Round((double)CompletedCount / TotalVoters * 100, 1) : 0;
-        CouponsIssued  = completions.Count(c => c.CouponId.HasValue);
+        CouponsIssued  = await completionsInScope.CountAsync(c => c.CouponId.HasValue);
         CouponsRedeemed = await _db.CouponPools
-            .Where(cp => completions.Select(c => c.CouponId).Contains(cp.Id))
+            .Where(cp => completionsInScope.Select(c => c.CouponId).Contains(cp.Id))
             .CountAsync(cp => cp.IsRedeemed);
+
+        TotalCompletedPages = Math.Max(1, (int)Math.Ceiling(CompletedCount / (double)PageSize));
+        TotalPendingPages = Math.Max(1, (int)Math.Ceiling(PendingCount / (double)PageSize));
+        CompletedPage = Math.Min(CompletedPage, TotalCompletedPages);
+        PendingPage = Math.Min(PendingPage, TotalPendingPages);
 
         // Consent counts (scoped to these voters)
         if (CanViewStats)
         {
-            var consents = await _db.VoterConsents
-                .Where(c => voterIds.Contains(c.VoterId))
-                .AsNoTracking().ToListAsync();
+            var consentsQuery = _db.VoterConsents.Where(c => scopedVoterIds.Contains(c.VoterId));
+            ConsentThirdParty = await consentsQuery.CountAsync(c => c.AllowThirdPartyAdvertising);
+            ConsentCampaign   = await consentsQuery.CountAsync(c => c.AllowCampaignOutreach);
+            ConsentWhatsApp   = await consentsQuery.CountAsync(c => c.AllowWhatsAppMessages);
+            ConsentScheme     = await consentsQuery.CountAsync(c => c.AllowSchemeNotifications);
+            ConsentAnalytics  = await consentsQuery.CountAsync(c => c.AllowDataForAnalytics);
 
-            ConsentThirdParty = consents.Count(c => c.AllowThirdPartyAdvertising);
-            ConsentCampaign   = consents.Count(c => c.AllowCampaignOutreach);
-            ConsentWhatsApp   = consents.Count(c => c.AllowWhatsAppMessages);
-            ConsentScheme     = consents.Count(c => c.AllowSchemeNotifications);
-            ConsentAnalytics  = consents.Count(c => c.AllowDataForAnalytics);
-
-            // Demographic breakdowns
-            var profiles = await _db.VoterProfiles
-                .Where(p => voterIds.Contains(p.VoterId))
-                .AsNoTracking().ToListAsync();
-
-            ByCaste      = GroupBy(profiles, p => p.CasteCategory);
-            ByReligion   = GroupBy(profiles, p => p.Religion);
-            ByEducation  = GroupBy(profiles, p => p.Education);
-            ByOccupation = GroupBy(profiles, p => p.Occupation);
-            ByIncome     = GroupBy(profiles, p => p.MonthlyIncomeBracket);
-            ByAgeBracket = GroupBy(profiles, p => p.AgeBracket);
-
-            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in profiles.Where(p => !string.IsNullOrEmpty(p.PrimaryConcerns)))
+            if (activeTab == "analytics")
             {
-                var concerns = JsonSerializer.Deserialize<List<string>>(p.PrimaryConcerns!) ?? new();
-                foreach (var c in concerns)
-                    counts[c] = counts.GetValueOrDefault(c) + 1;
-            }
-            TopConcerns = counts.OrderByDescending(x => x.Value)
-                .Take(10).ToDictionary(x => x.Key, x => x.Value);
+                var profilesQuery = _db.VoterProfiles.Where(p => scopedVoterIds.Contains(p.VoterId));
 
-            var boothMap = await voterQuery.ToDictionaryAsync(v => v.Id, v => v.BoothNumber);
-            CompletionByBooth = completions
-                .Where(c => boothMap.ContainsKey(c.VoterId))
-                .GroupBy(c => boothMap[c.VoterId])
-                .ToDictionary(g => g.Key, g => g.Count());
+                ByCaste = await profilesQuery
+                    .Where(p => p.CasteCategory != null && p.CasteCategory != "")
+                    .GroupBy(p => p.CasteCategory!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                ByReligion = await profilesQuery
+                    .Where(p => p.Religion != null && p.Religion != "")
+                    .GroupBy(p => p.Religion!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                ByEducation = await profilesQuery
+                    .Where(p => p.Education != null && p.Education != "")
+                    .GroupBy(p => p.Education!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                ByOccupation = await profilesQuery
+                    .Where(p => p.Occupation != null && p.Occupation != "")
+                    .GroupBy(p => p.Occupation!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                ByIncome = await profilesQuery
+                    .Where(p => p.MonthlyIncomeBracket != null && p.MonthlyIncomeBracket != "")
+                    .GroupBy(p => p.MonthlyIncomeBracket!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                ByAgeBracket = await profilesQuery
+                    .Where(p => p.AgeBracket != null && p.AgeBracket != "")
+                    .GroupBy(p => p.AgeBracket!)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count)
+                    .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+                var concernRows = await profilesQuery
+                    .Where(p => p.PrimaryConcerns != null && p.PrimaryConcerns != "")
+                    .Select(p => p.PrimaryConcerns!)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var raw in concernRows)
+                {
+                    var concerns = JsonSerializer.Deserialize<List<string>>(raw) ?? new();
+                    foreach (var c in concerns)
+                        counts[c] = counts.GetValueOrDefault(c) + 1;
+                }
+
+                TopConcerns = counts.OrderByDescending(x => x.Value)
+                    .Take(10)
+                    .ToDictionary(x => x.Key, x => x.Value);
+
+                CompletionByBooth = await (
+                    from v in voterQuery
+                    join c in _db.SurveyCompletions on v.Id equals c.VoterId
+                    group c by v.BoothNumber into g
+                    select new { BoothNumber = g.Key, Count = g.Count() }
+                ).ToDictionaryAsync(x => x.BoothNumber, x => x.Count);
+            }
         }
 
         // Build survey base URL for share links
         var req = HttpContext.Request;
         SurveyBaseUrl = $"{req.Scheme}://{req.Host}/Survey";
 
-        // ?? Completed voters list ??????????????????????????????????
-        var couponMap = await _db.CouponPools
-            .Where(cp => completions.Select(c => c.CouponId).Contains(cp.Id))
-            .ToDictionaryAsync(cp => cp.Id, cp => cp.CouponCode);
-
-        var completionCouponMap = completions
-            .ToDictionary(c => c.VoterId, c => c.CouponId);
-
-        var completedVoterData = await voterQuery
-            .Where(v => completedVoterIds.Contains(v.Id))
-            .OrderBy(v => v.BoothNumber).ThenBy(v => v.Name)
-            .Select(v => new { v.Id, v.Name, v.VoterId, v.MobileNumber, v.BoothNumber, v.WardNumber })
-            .ToListAsync();
-
-        CompletedVoters = completedVoterData.Select(v =>
+        // ?? Paginated completed/pending lists ?????????????????????
+        if (activeTab == "completed")
         {
-            var couponId   = completionCouponMap.GetValueOrDefault(v.Id);
-            var couponCode = couponId.HasValue && couponMap.TryGetValue(couponId.Value, out var code) ? code : null;
-            return new VoterCompletionRow(v.Id, v.Name, v.VoterId, v.MobileNumber,
-                v.BoothNumber, v.WardNumber,
-                completions.First(c => c.VoterId == v.Id).CompletedAt,
-                couponId.HasValue, couponCode);
-        }).ToList();
-
-        // ?? Pending voters list (not yet completed) ????????????????
-        PendingVoters = await voterQuery
-            .Where(v => !completedVoterIds.Contains(v.Id))
-            .OrderBy(v => v.BoothNumber).ThenBy(v => v.Name)
-            .Select(v => new VoterPendingRow(v.Id, v.Name, v.VoterId,
-                v.MobileNumber, v.BoothNumber, v.WardNumber))
+            var completedRows = await (
+                from v in voterQuery
+                join sc in _db.SurveyCompletions on v.Id equals sc.VoterId
+                join cp in _db.CouponPools on sc.CouponId equals (int?)cp.Id into cpj
+                from cp in cpj.DefaultIfEmpty()
+                orderby v.BoothNumber, v.Name
+                select new
+                {
+                    v.Id,
+                    v.Name,
+                    v.VoterId,
+                    v.MobileNumber,
+                    v.BoothNumber,
+                    v.WardNumber,
+                    sc.CompletedAt,
+                    sc.CouponId,
+                    CouponCode = cp != null ? cp.CouponCode : null
+                }
+            )
+            .Skip((CompletedPage - 1) * PageSize)
+            .Take(PageSize)
+            .AsNoTracking()
             .ToListAsync();
-    }
 
-    private static Dictionary<string, int> GroupBy(
-        List<VoterProfile> profiles, Func<VoterProfile, string?> selector)
-        => profiles
-            .Where(p => !string.IsNullOrEmpty(selector(p)))
-            .GroupBy(p => selector(p)!)
-            .OrderByDescending(g => g.Count())
-            .ToDictionary(g => g.Key, g => g.Count());
+            CompletedVoters = completedRows
+                .Select(v => new VoterCompletionRow(
+                    v.Id,
+                    v.Name,
+                    v.VoterId,
+                    v.MobileNumber,
+                    v.BoothNumber,
+                    v.WardNumber,
+                    v.CompletedAt,
+                    v.CouponId.HasValue,
+                    v.CouponCode))
+                .ToList();
+
+            if (CompletedVoters.Count > 0)
+            {
+                CompletedFrom = ((CompletedPage - 1) * PageSize) + 1;
+                CompletedTo = CompletedFrom + CompletedVoters.Count - 1;
+            }
+        }
+
+        if (activeTab == "pending")
+        {
+            var completedIdsSubQuery = completionsInScope.Select(c => c.VoterId);
+
+            PendingVoters = await voterQuery
+                .Where(v => !completedIdsSubQuery.Contains(v.Id))
+                .OrderBy(v => v.BoothNumber).ThenBy(v => v.Name)
+                .Skip((PendingPage - 1) * PageSize)
+                .Take(PageSize)
+                .Select(v => new VoterPendingRow(
+                    v.Id,
+                    v.Name,
+                    v.VoterId,
+                    v.MobileNumber,
+                    v.BoothNumber,
+                    v.WardNumber))
+                .AsNoTracking()
+                .ToListAsync();
+
+            if (PendingVoters.Count > 0)
+            {
+                PendingFrom = ((PendingPage - 1) * PageSize) + 1;
+                PendingTo = PendingFrom + PendingVoters.Count - 1;
+            }
+        }
+    }
 
     public async Task<IActionResult> OnGetExportCompletedCsvAsync()
     {

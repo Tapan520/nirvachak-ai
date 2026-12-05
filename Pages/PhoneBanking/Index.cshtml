@@ -93,6 +93,22 @@
                     <div class="list-group-item text-muted text-center py-3">No pending voters. Great job!</div>
                 }
             </div>
+            @if (Model.PendingTotalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                    <small class="text-muted">Page @Model.PendingCurrentPage of @Model.PendingTotalPages</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(Model.PendingCurrentPage <= 1 ? "disabled" : "")"
+                           asp-page="./Index"
+                           asp-route-callsPage="@Model.CallsCurrentPage"
+                           asp-route-pendingPage="@(Model.PendingCurrentPage - 1)">Previous</a>
+                        <a class="btn btn-outline-secondary @(Model.PendingCurrentPage >= Model.PendingTotalPages ? "disabled" : "")"
+                           asp-page="./Index"
+                           asp-route-callsPage="@Model.CallsCurrentPage"
+                           asp-route-pendingPage="@(Model.PendingCurrentPage + 1)">Next</a>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 
@@ -138,6 +154,22 @@
                     </tbody>
                 </table>
             </div>
+            @if (Model.CallsTotalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                    <small class="text-muted">Page @Model.CallsCurrentPage of @Model.CallsTotalPages</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(Model.CallsCurrentPage <= 1 ? "disabled" : "")"
+                           asp-page="./Index"
+                           asp-route-callsPage="@(Model.CallsCurrentPage - 1)"
+                           asp-route-pendingPage="@Model.PendingCurrentPage">Previous</a>
+                        <a class="btn btn-outline-secondary @(Model.CallsCurrentPage >= Model.CallsTotalPages ? "disabled" : "")"
+                           asp-page="./Index"
+                           asp-route-callsPage="@(Model.CallsCurrentPage + 1)"
+                           asp-route-pendingPage="@Model.PendingCurrentPage">Next</a>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </div>

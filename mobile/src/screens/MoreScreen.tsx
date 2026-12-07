@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 import { useOfflineSync } from '../context/OfflineSyncContext';
 import { getUnreadCount } from '../api/announcements';
+import { getAccessApi } from '../api/auth';
 
 interface MenuItemProps {
   icon: string; label: string; desc: string; color: string; screen: string;
@@ -39,10 +40,25 @@ const { user, logout } = useAuth();
 const nav = useNavigation<any>();
 const { isOnline, pendingCount, syncNow } = useOfflineSync();
 const [unread, setUnread] = useState(0);
+const [disabledModules, setDisabledModules] = useState<string[]>([]);
 
 useEffect(() => {
   getUnreadCount().then(setUnread).catch(() => {});
+  getAccessApi().then(x => setDisabledModules(x.disabledModules ?? [])).catch(() => {});
 }, []);
+
+const role = user?.role ?? '';
+const isSuperAdmin = role === 'SuperAdmin';
+const isAdmin = role === 'Admin';
+const isCampaignManager = role === 'CampaignManager';
+const isCandidate = role === 'Candidate';
+const isFieldWorker = role === 'FieldWorker';
+const isBoothAgent = role === 'BoothAgent';
+const isVoterManager = role === 'VoterManager';
+const hasModule = (key: string) => isSuperAdmin || !disabledModules.includes(key);
+const isManagementRole = isSuperAdmin || isAdmin || isCampaignManager;
+const canSeeElectionOps = !isVoterManager && (isAdmin || isSuperAdmin || isCampaignManager || isCandidate);
+const canSeeInsights = isSuperAdmin || isAdmin || isCampaignManager || isCandidate;
 
   return (
     <ScrollView style={s.container}>

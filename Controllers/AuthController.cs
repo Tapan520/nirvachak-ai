@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Nirvachak_AI.Domain.Entities;
+using Nirvachak_AI.Domain.Enums;
 using Nirvachak_AI.Infrastructure.Services;
 using Nirvachak_AI.Models.Api;
 
@@ -15,14 +16,17 @@ public class AuthController : ApiBaseController
     private readonly UserManager<AppUser> _userManager;
     private readonly SignInManager<AppUser> _signInManager;
     private readonly JwtTokenService _jwtService;
+    private readonly ModuleAccessService _moduleAccessService;
 
     public AuthController(UserManager<AppUser> userManager,
         SignInManager<AppUser> signInManager,
-        JwtTokenService jwtService)
+        JwtTokenService jwtService,
+        ModuleAccessService moduleAccessService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _jwtService = jwtService;
+        _moduleAccessService = moduleAccessService;
     }
 
     /// <summary>Login and get JWT token (for mobile app)</summary>
@@ -57,5 +61,28 @@ public class AuthController : ApiBaseController
         if (user is null) return Unauthorized();
         return Ok(new LoginResponse(string.Empty, DateTime.UtcNow,
             user.FullName, user.Role.ToString(), user.ConstituencyId, user.Id));
+    }
+
+    /// <summary>Get module-access payload for mobile navigation rendering.</summary>
+    [HttpGet("access")]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> Access()
+    {
+        var user = await _userManager.FindByIdAsync(GetUserId());
+        if (user is null) return Unauthorized();
+
+        var isSuperAdmin = user.Role == UserRole.SuperAdmin;
+        var disabledModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!isSuperAdmin && user.ConstituencyId.HasValue)
+            disabledModules = await _moduleAccessService.GetDisabledSubModulesAsync(user.ConstituencyId.Value);
+
+        return Ok(new
+        {
+            role = user.Role.ToString(),
+            isSuperAdmin,
+            isVoterManager = user.Role == UserRole.VoterManager,
+            disabledModules = disabledModules.ToArray()
+        });
     }
 }

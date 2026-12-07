@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { getAccessApi, AccessResponse } from '../api/auth';
 import LoginScreen from '../screens/LoginScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import VoterListScreen from '../screens/VoterListScreen';
@@ -64,9 +65,35 @@ const TAB_ICONS: Record<string, string> = {
   More:         'grid-outline',
 };
 
-function MainTabs() {
+function MainTabs({ access }: { access: AccessResponse | null }) {
+  const disabled = new Set((access?.disabledModules ?? []).map(x => x.toLowerCase()));
+  const role = access?.role ?? '';
+  const isSuperAdmin = access?.isSuperAdmin ?? false;
+  const isVoterManager = access?.isVoterManager ?? false;
+  const isFieldWorker = role === 'FieldWorker';
+  const isBoothAgent = role === 'BoothAgent';
+
+  const hasModule = (key: string) => isSuperAdmin || !disabled.has(key.toLowerCase());
+
+  const showDashboard = !isVoterManager && hasModule('Dashboard');
+  const showVoters = hasModule('VoterList');
+  const showElectionDay = hasModule('ElectionDay');
+  const showGrievances = !isFieldWorker && !isBoothAgent && hasModule('Grievances');
+
+  const tabs = useMemo(() => {
+    const items: Array<{ name: string; component: any }> = [];
+    if (showDashboard) items.push({ name: 'Dashboard', component: DashboardScreen });
+    if (showVoters) items.push({ name: 'Voters', component: VoterListScreen });
+    if (showElectionDay) items.push({ name: 'Election Day', component: ElectionDayScreen });
+    if (showGrievances) items.push({ name: 'Grievances', component: GrievancesScreen });
+    // Keep More always available for account/logout even if all modules are disabled
+    items.push({ name: 'More', component: MoreScreen });
+    return items;
+  }, [showDashboard, showVoters, showElectionDay, showGrievances]);
+
   return (
     <Tab.Navigator
+      initialRouteName={tabs[0]?.name ?? 'More'}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: BRAND,
@@ -81,19 +108,50 @@ function MainTabs() {
         ),
       })}
     >
-      <Tab.Screen name="Dashboard"    component={DashboardScreen} />
-      <Tab.Screen name="Voters"       component={VoterListScreen} />
-      <Tab.Screen name="Election Day" component={ElectionDayScreen} />
-      <Tab.Screen name="Grievances"   component={GrievancesScreen} />
-      <Tab.Screen name="More"         component={MoreScreen} />
+      {tabs.map(t => (
+        <Tab.Screen key={t.name} name={t.name} component={t.component} />
+      ))}
     </Tab.Navigator>
   );
 }
 
 export default function AppNavigator() {
   const { user, isLoading } = useAuth();
+  const [access, setAccess] = useState<AccessResponse | null>(null);
+  const [accessLoading, setAccessLoading] = useState(false);
 
-  if (isLoading) {
+  useEffect(() => {
+    let active = true;
+
+    const loadAccess = async () => {
+      if (!user) {
+        setAccess(null);
+        return;
+      }
+
+      setAccessLoading(true);
+      try {
+        const data = await getAccessApi();
+        if (active) setAccess(data);
+      } catch {
+        if (active) {
+          setAccess({
+            role: user.role,
+            isSuperAdmin: user.role === 'SuperAdmin',
+            isVoterManager: user.role === 'VoterManager',
+            disabledModules: [],
+          });
+        }
+      } finally {
+        if (active) setAccessLoading(false);
+      }
+    };
+
+    loadAccess();
+    return () => { active = false; };
+  }, [user]);
+
+  if (isLoading || (user && accessLoading)) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#1a1f2e' }}>
         <ActivityIndicator color={BRAND} size="large" />
@@ -106,7 +164,9 @@ export default function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {user ? (
           <>
-            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="Main">
+              {() => <MainTabs access={access} />}
+            </Stack.Screen>
             {/* Voter Stack */}
             <Stack.Screen name="VoterDetail" component={VoterDetailScreen}
               options={{ headerShown: true, title: 'Voter Details', headerTintColor: BRAND }} />

@@ -35,7 +35,12 @@ public class VoterSlipsController : ApiBaseController
             .Select(v => new VoterSlipItem(
                 v.Id, v.VoterId, v.Name, v.NameLocal,
                 v.BoothNumber, v.WardNumber, v.PannaNumber,
-                v.SerialNumber, v.Age, v.Gender, v.Address))
+                v.SerialNumber, v.Age, v.Gender, v.Address,
+                v.FatherHusbandName,
+                _db.Booths
+                    .Where(b => b.BoothNumber == v.BoothNumber && b.ConstituencyId == v.ConstituencyId)
+                    .Select(b => b.Address)
+                    .FirstOrDefault()))
             .ToListAsync();
 
         return Ok(new PagedResult<VoterSlipItem>(items, total, page, pageSize,

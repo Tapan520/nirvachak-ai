@@ -12,6 +12,8 @@ export interface VoterSlipItem {
   age: number;
   gender: string;
   address: string;
+  fatherHusbandName?: string;
+  boothAddress?: string;
 }
 
 export interface VoterSlipsPage {

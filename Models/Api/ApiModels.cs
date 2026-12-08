@@ -356,7 +356,8 @@ public record CreateTransportVehicleRequest(
 public record VoterSlipItem(
     int Id, string VoterId, string Name, string? NameLocal,
     int BoothNumber, string? WardNumber, string? PannaNumber,
-    int SerialNumber, int Age, string Gender, string Address);
+    int SerialNumber, int Age, string Gender, string Address,
+    string? FatherHusbandName, string? BoothAddress);
 
 // ── Admin (User List) ─────────────────────────────────────────────
 public record AdminUserItem(

@@ -31,6 +31,7 @@ Voter Manager		VoterManagerJaipurBJP@election.com / VoterManager@123
 Booth Agent1		boothagent1dpr@election.com / Booth@123	[ Booth 1,2,3 ]	
 Booth Agent2		boothagent2dpr@election.com / Booth@123	[ Booth 4]
 Voter Manager		VoterManagerdprC@election.com / VoterManager@123 [ Having Access on voter List Only ]
+Voter Manager		Vm@abc.com / Vm@12345 [ Having Access on voter List Only ]
 
 
 ---------------------------------------------------------------------------------------------------
@@ -100,3 +101,6 @@ Voter Consent Form: This page required Voter consent, then only can have there P
 
 
 Voter Consent Analytics -> Pending Send Link
+
+
+Voter Consent Analytics

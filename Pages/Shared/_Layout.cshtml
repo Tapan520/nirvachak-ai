@@ -200,6 +200,8 @@
                 </div>
 
                 }
+                 @if (!isVoterManager)
+                 {
                 <!-- OPERATIONS -->
                 <ul class="nav flex-column px-2">
                     <li class="nav-item mt-1">
@@ -246,9 +248,7 @@
                                 <i class="bi bi-bar-chart-line-fill me-2"></i> Analytics
                             </a>
                         </li>
-                        }
-                        @if (!isVoterManager)
-                        {
+                        }                       
                         @if (isSuperAdmin || User.IsInRole("Admin") || User.IsInRole("CampaignManager") || User.IsInRole("Candidate"))
                         {
                         @if (HasModule("PredictiveAnalytics"))
@@ -346,6 +346,7 @@
                         }
                     </ul>
                 </div>
+                } 
                 <!-- ELECTION OPS -->
                 @if (!isVoterManager && (User.IsInRole("Admin") || User.IsInRole("SuperAdmin") || User.IsInRole("CampaignManager") || User.IsInRole("Candidate")))
                 {

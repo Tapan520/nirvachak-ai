@@ -8,63 +8,89 @@
 
 @* ?? Toolbar (hidden on print) ????????????????????????????????????????????? *@
 <div class="no-print">
-    <div class="row align-items-end g-2 mb-3">
-        <div class="col-auto">
-            <form method="get" class="d-flex flex-wrap gap-2 align-items-start">
-                @if (Model.IsAdmin)
-                {
-                    <div>
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Constituency</label>
-                        <select asp-for="ConstituencyFilter" class="form-select form-select-sm" style="min-width:180px" onchange="this.form.submit()">
-                            <option value="">All Constituencies</option>
-                            @foreach (var c in Model.Constituencies)
-                            {
-                                <option value="@c.Id">@c.Name</option>
-                            }
-                        </select>
-                    </div>
-                }
-                <div>
-                    <label class="form-label form-label-sm mb-1 fw-semibold">Search</label>
-                    <input asp-for="Search" class="form-control form-control-sm"
-                           placeholder="Name / EPIC / Mobile" style="min-width:200px" />
-                </div>
-                <div>
-                    <label class="form-label form-label-sm mb-1 fw-semibold">Booth</label>
-                    <select asp-for="BoothFilter" class="form-select form-select-sm" style="min-width:130px">
-                        <option value="">All Booths</option>
-                        @foreach (var b in Model.BoothNumbers)
+    <style>
+        /* Voter Slips toolbar: one row; label above control, all controls share one bottom edge.
+           Wraps onto extra lines only when the screen is too narrow to fit everything. */
+        .slip-toolbar { background:#fff; border:1px solid #dee2e6; border-radius:10px; padding:.6rem .75rem; margin-bottom:1rem; }
+        .slip-toolbar .tb-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.65rem; margin:0; }
+        .slip-toolbar .tb-form { display:contents; }
+        .slip-toolbar .tb-field { display:flex; flex-direction:column; gap:.3rem; margin:0; min-width:0; }
+        .slip-toolbar .tb-label { font-size:.75rem; font-weight:600; color:#6c757d; line-height:1.2; margin:0; white-space:nowrap; }
+        .slip-toolbar .tb-ctl { display:flex; align-items:center; gap:.4rem; min-height:31px; }
+        .slip-toolbar .tb-ctl .form-check { margin:0; min-height:0; }
+        .slip-toolbar .tb-grow { flex:1 1 110px; min-width:100px; max-width:280px; }
+        .slip-toolbar .tb-wide { flex:0 1 150px; }
+        .slip-toolbar .tb-booth { min-width:120px; }
+        .slip-toolbar .tb-range { width:100px; margin:0; }
+        .slip-toolbar .tb-push { margin-left:auto; }
+        @@media (max-width: 575.98px) {
+            .slip-toolbar { padding:.75rem; }
+            .slip-toolbar .tb-row { gap:.75rem; }
+            .slip-toolbar .tb-field { flex:1 1 calc(50% - .4rem); }
+            .slip-toolbar .tb-grow,
+            .slip-toolbar .tb-wide,
+            .slip-toolbar .tb-push { flex:1 1 100%; max-width:none; margin-left:0; }
+            .slip-toolbar .tb-range { width:100%; }
+            .slip-toolbar .tb-push .btn { width:100%; }
+            .slip-toolbar .tb-booth { min-width:0; }
+        }
+    </style>
+
+    <div class="slip-toolbar">
+        <div class="tb-row">
+        @* Filters *@
+        <form method="get" class="tb-form">
+            @if (Model.IsAdmin)
+            {
+                <div class="tb-field tb-wide">
+                    <label class="tb-label" for="ConstituencyFilter">Constituency</label>
+                    <select asp-for="ConstituencyFilter" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All Constituencies</option>
+                        @foreach (var c in Model.Constituencies)
                         {
-                            <option value="@b">Booth @b</option>
+                            <option value="@c.Id">@c.Name</option>
                         }
                     </select>
                 </div>
-                <div>
-                    <input type="hidden" name="CurrentPage" value="1" />
-                    <label class="form-label form-label-sm mb-1 fw-semibold d-block" style="visibility:hidden">.</label>
+            }
+            <div class="tb-field tb-grow">
+                <label class="tb-label" for="Search">Search</label>
+                <input asp-for="Search" class="form-control form-control-sm" placeholder="Name / EPIC / Mobile" />
+            </div>
+            <div class="tb-field tb-booth">
+                <label class="tb-label" for="BoothFilter">Booth</label>
+                <select asp-for="BoothFilter" class="form-select form-select-sm">
+                    <option value="">All Booths</option>
+                    @foreach (var b in Model.BoothNumbers)
+                    {
+                        <option value="@b">Booth @b</option>
+                    }
+                </select>
+            </div>
+            <div class="tb-field">
+                <input type="hidden" name="CurrentPage" value="1" />
+                <div class="tb-ctl">
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="bi bi-funnel me-1"></i>Apply
                     </button>
                     @if (Model.BoothFilter.HasValue || Model.ConstituencyFilter.HasValue || !string.IsNullOrWhiteSpace(Model.Search))
                     {
-                        <a href="?" class="btn btn-outline-secondary btn-sm ms-1">Clear</a>
+                        <a href="?" class="btn btn-outline-secondary btn-sm">Clear</a>
                     }
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
 
-        @* Column-count toggle *@
-        <div class="col-auto ms-auto d-flex flex-wrap align-items-start gap-2">
             @* Candidate photos toggle *@
-            <div>
-                <label class="form-label form-label-sm mb-1 fw-semibold d-block">Candidate Photos</label>
-                <form method="get" class="d-inline">
-                    <input type="hidden" name="ConstituencyFilter" value="@Model.ConstituencyFilter" />
-                    <input type="hidden" name="BoothFilter" value="@Model.BoothFilter" />
-                    <input type="hidden" name="Search" value="@Model.Search" />
-                    <input type="hidden" name="SelectedCandidateIds" value="@Model.SelectedCandidateIds" />
-                    <input type="hidden" name="CurrentPage" value="@Model.CurrentPage" />
-                    <div class="form-check form-switch mt-1">
+            <form method="get" class="tb-field">
+                <input type="hidden" name="ConstituencyFilter" value="@Model.ConstituencyFilter" />
+                <input type="hidden" name="BoothFilter" value="@Model.BoothFilter" />
+                <input type="hidden" name="Search" value="@Model.Search" />
+                <input type="hidden" name="SelectedCandidateIds" value="@Model.SelectedCandidateIds" />
+                <input type="hidden" name="CurrentPage" value="@Model.CurrentPage" />
+                <label class="tb-label" for="chkPhotos">Candidate Photos</label>
+                <div class="tb-ctl">
+                    <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" role="switch"
                                id="chkPhotos" name="IncludeCandidatePhotos" value="true"
                                @(Model.IncludeCandidatePhotos ? "checked" : "")
@@ -73,43 +99,52 @@
                             @(Model.IncludeCandidatePhotos ? "On" : "Off")
                         </label>
                     </div>
-                </form>
-            </div>
-            @* Language toggle *@
-            <div>
-                <label class="form-label form-label-sm mb-1 fw-semibold d-block">Language</label>
-                <div class="btn-group btn-group-sm" role="group">
-                    <input type="radio" class="btn-check" name="langToggle" id="langEn" autocomplete="off" checked onchange="switchLang('en')">
-                    <label class="btn btn-outline-secondary" for="langEn">English</label>
-                    <input type="radio" class="btn-check" name="langToggle" id="langHi" autocomplete="off" onchange="switchLang('hi')">
-                    <label class="btn btn-outline-secondary" for="langHi">हिंदी</label>
                 </div>
-                <span id="langSpinner" class="spinner-border spinner-border-sm text-primary ms-1 align-self-center" role="status" style="display:none;" title="Translating..."></span>
+            </form>
+            @* Language toggle *@
+            <div class="tb-field">
+                <span class="tb-label">Language</span>
+                <div class="tb-ctl">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <input type="radio" class="btn-check" name="langToggle" id="langEn" autocomplete="off" checked onchange="switchLang('en')">
+                        <label class="btn btn-outline-secondary" for="langEn">English</label>
+                        <input type="radio" class="btn-check" name="langToggle" id="langHi" autocomplete="off" onchange="switchLang('hi')">
+                        <label class="btn btn-outline-secondary" for="langHi">हिंदी</label>
+                    </div>
+                    <span id="langSpinner" class="spinner-border spinner-border-sm text-primary" role="status" style="display:none;" title="Translating..."></span>
+                </div>
             </div>
-            <div>
-                <label class="form-label form-label-sm mb-1 fw-semibold d-block">
+            @* Photo size *@
+            <div class="tb-field">
+                <label class="tb-label" for="photoSizeRange">
                     Photo Size (<span id="photoSizeLabel">80</span>px)
                 </label>
-                <input type="range" class="form-range" id="photoSizeRange"
-                       min="40" max="180" step="5" value="80"
-                       style="width:140px; vertical-align:middle;"
-                       oninput="setPhotoSize(this.value)" />
-            </div>
-            <div>
-                <label class="form-label form-label-sm mb-1 fw-semibold d-block">Columns</label>
-                <div class="btn-group btn-group-sm" role="group" id="colToggle">
-                    <button type="button" class="btn btn-outline-secondary" onclick="setColumns(1)" id="col1Btn">1</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setColumns(2)" id="col2Btn">2</button>
-                    <button type="button" class="btn btn-primary active"    onclick="setColumns(3)" id="col3Btn">3</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setColumns(4)" id="col4Btn">4</button>
+                <div class="tb-ctl">
+                    <input type="range" class="form-range tb-range" id="photoSizeRange"
+                           min="40" max="180" step="5" value="80"
+                           oninput="setPhotoSize(this.value)" />
                 </div>
             </div>
-            <div>
-                <label class="form-label form-label-sm mb-1 fw-semibold d-block" style="visibility:hidden">.</label>
-                <button onclick="window.print()" class="btn btn-success btn-sm">
-                    <i class="bi bi-printer-fill me-1"></i>Print / PDF
-                    <span class="badge bg-white text-success ms-1">@Model.Voters.Count</span>
-                </button>
+            @* Column-count toggle *@
+            <div class="tb-field">
+                <span class="tb-label">Columns</span>
+                <div class="tb-ctl">
+                    <div class="btn-group btn-group-sm" role="group" id="colToggle">
+                        <button type="button" class="btn btn-outline-secondary" onclick="setColumns(1)" id="col1Btn">1</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setColumns(2)" id="col2Btn">2</button>
+                        <button type="button" class="btn btn-primary active"    onclick="setColumns(3)" id="col3Btn">3</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setColumns(4)" id="col4Btn">4</button>
+                    </div>
+                </div>
+            </div>
+            @* Print *@
+            <div class="tb-field tb-push">
+                <div class="tb-ctl">
+                    <button onclick="window.print()" class="btn btn-success btn-sm">
+                        <i class="bi bi-printer-fill me-1"></i>Print / PDF
+                        <span class="badge bg-white text-success ms-1">@Model.Voters.Count</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>

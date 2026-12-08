@@ -60,6 +60,7 @@ const BRAND = '#3b5bdb';
 const TAB_ICONS: Record<string, string> = {
   Dashboard:    'speedometer-outline',
   Voters:       'people-outline',
+  'Voter Slips': 'card-outline',
   'Election Day': 'checkmark-circle-outline',
   Grievances:   'alert-circle-outline',
   More:         'grid-outline',
@@ -77,19 +78,25 @@ function MainTabs({ access }: { access: AccessResponse | null }) {
 
   const showDashboard = !isVoterManager && hasModule('Dashboard');
   const showVoters = hasModule('VoterList');
-  const showElectionDay = hasModule('ElectionDay');
-  const showGrievances = !isFieldWorker && !isBoothAgent && hasModule('Grievances');
+  const showVoterSlips = hasModule('VoterSlips');
+  const showElectionDay = !isVoterManager && hasModule('ElectionDay');
+  const showGrievances = !isVoterManager && !isFieldWorker && !isBoothAgent && hasModule('Grievances');
+  const showMore = !isVoterManager;
 
   const tabs = useMemo(() => {
     const items: Array<{ name: string; component: any }> = [];
     if (showDashboard) items.push({ name: 'Dashboard', component: DashboardScreen });
     if (showVoters) items.push({ name: 'Voters', component: VoterListScreen });
+    if (showVoterSlips) items.push({ name: 'Voter Slips', component: VoterSlipsScreen });
     if (showElectionDay) items.push({ name: 'Election Day', component: ElectionDayScreen });
     if (showGrievances) items.push({ name: 'Grievances', component: GrievancesScreen });
-    // Keep More always available for account/logout even if all modules are disabled
-    items.push({ name: 'More', component: MoreScreen });
+    if (showMore) items.push({ name: 'More', component: MoreScreen });
+
+    // Fallback: if everything is hidden for a role/config, keep at least voter list when allowed.
+    if (items.length === 0 && showVoters) items.push({ name: 'Voters', component: VoterListScreen });
+
     return items;
-  }, [showDashboard, showVoters, showElectionDay, showGrievances]);
+  }, [showDashboard, showVoters, showVoterSlips, showElectionDay, showGrievances, showMore]);
 
   return (
     <Tab.Navigator

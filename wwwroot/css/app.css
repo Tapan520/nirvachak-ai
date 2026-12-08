@@ -18,18 +18,67 @@
     width: var(--sidebar-width);
     min-height: 100vh;
     background: var(--sidebar-bg);
-    transition: width 0.25s ease;
+    transition: width 0.25s ease, transform 0.25s ease;
     flex-shrink: 0;
 }
 
-#sidebar.collapsed {
-    width: 60px;
+/* Backdrop behind the slide-in sidebar (only used on phones, see media query below) */
+.sidebar-backdrop {
+    display: none;
 }
 
-#sidebar.collapsed .sidebar-link span,
-#sidebar.collapsed .sidebar-section-label,
-#sidebar.collapsed .sidebar-footer .small {
-    display: none;
+/* Collapsed "icon rail" - desktop / tablet only.
+   Link labels are plain text nodes (not wrapped in <span>), so they are hidden
+   with font-size:0 and the icons get their size back explicitly. */
+@media (min-width: 769px) {
+    #sidebar.collapsed {
+        width: 60px;
+    }
+
+    #sidebar.collapsed .sidebar-link,
+    #sidebar.collapsed .sidebar-section-toggle {
+        font-size: 0;
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    #sidebar.collapsed .sidebar-link i,
+    #sidebar.collapsed .sidebar-section-toggle span i {
+        font-size: 1.1rem;
+        margin-right: 0 !important;
+    }
+
+    #sidebar.collapsed .sidebar-link .badge,
+    #sidebar.collapsed .sidebar-section-toggle .sidebar-chevron,
+    #sidebar.collapsed .sidebar-section-label,
+    #sidebar.collapsed .sidebar-header .d-flex > div,
+    #sidebar.collapsed .sidebar-footer .small {
+        display: none;
+    }
+
+    #sidebar.collapsed .sidebar-header .d-flex {
+        justify-content: center;
+    }
+
+    #sidebar.collapsed .sidebar-header i {
+        margin-right: 0 !important;
+    }
+
+    #sidebar.collapsed .sidebar-submenu {
+        padding-left: 0;
+    }
+
+    #sidebar.collapsed .sidebar-footer {
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
+    }
+
+    #sidebar.collapsed .sidebar-footer .d-flex.gap-1 {
+        flex-direction: column;
+    }
 }
 
 .sidebar-link {
@@ -98,6 +147,7 @@
 /* --- Page content --- */
 #page-content-wrapper {
     min-height: 100vh;
+    min-width: 0;
     background: #f0f2f5;
 }
 
@@ -198,13 +248,46 @@
 
 /* --- Responsive --- */
 @media (max-width: 768px) {
+    /* Off-canvas drawer: pinned to the viewport so .sidebar-body can scroll
+       (min-height:100vh used to let it grow past the screen with no way to scroll). */
     #sidebar {
         position: fixed;
-        z-index: 1000;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(var(--sidebar-width), 85vw);
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        z-index: 1045;
         transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s linear 0.25s;
+        overscroll-behavior: contain;
     }
     #sidebar.mobile-open {
         transform: translateX(0);
+        visibility: visible;
+        transition: transform 0.25s ease, visibility 0s;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.4);
+    }
+    .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+    }
+    .sidebar-backdrop.show {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.25s ease, visibility 0s;
+    }
+    body.sidebar-open {
+        overflow: hidden;
     }
 }
 
@@ -212,6 +295,7 @@
 @media print {
     /* ?? Hide all UI chrome ??????????????????????????????????????? */
     #sidebar,
+    .sidebar-backdrop,
     .navbar,
     .no-print { display: none !important; }
 

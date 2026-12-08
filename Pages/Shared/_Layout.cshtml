@@ -534,10 +534,22 @@
                 </div>
             </div>
         </nav>
+        <!-- Tap-outside-to-close layer for the phone drawer (hidden on larger screens) -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+        <script>
+            // Apply the remembered collapsed state before first paint (desktop/tablet only) to avoid a flash.
+            (function () {
+                try {
+                    if (window.innerWidth > 768 && localStorage.getItem('sidebarCollapsed') === '1')
+                        document.getElementById('sidebar').classList.add('collapsed');
+                } catch (e) { }
+            })();
+        </script>
         <!-- Page content -->
         <div id="page-content-wrapper" class="flex-grow-1">
             <nav class="navbar navbar-expand navbar-light bg-white border-bottom px-3 py-2">
-                <button class="btn btn-sm btn-outline-secondary me-3" id="sidebarToggle">
+                <button class="btn btn-sm btn-outline-secondary me-3" id="sidebarToggle"
+                        type="button" aria-label="Toggle navigation menu" aria-controls="sidebar" aria-expanded="false">
                     <i class="bi bi-list"></i>
                 </button>
                 <span class="navbar-text fw-semibold text-dark">@ViewData["Title"]</span>

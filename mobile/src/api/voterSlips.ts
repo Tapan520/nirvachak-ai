@@ -24,9 +24,9 @@ export interface VoterSlipsPage {
   totalPages: number;
 }
 
-export const getVoterSlips = async (booth?: number, page = 1): Promise<VoterSlipsPage> => {
+export const getVoterSlips = async (booth?: number, search?: string, page = 1): Promise<VoterSlipsPage> => {
   const { data } = await apiClient.get<VoterSlipsPage>('/voterslips', {
-    params: { booth, page },
+    params: { booth, search, page },
   });
   return data;
 };

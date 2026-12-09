@@ -14,24 +14,28 @@ export default function VoterSlipsScreen() {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading,     setLoading]     = useState(true);
   const [refreshing,  setRefreshing]  = useState(false);
+  const [searchInput, setSearchInput] = useState('');
   const [boothInput,  setBoothInput]  = useState('');
+  const [searchFilter, setSearchFilter] = useState<string | undefined>(undefined);
   const [boothFilter, setBoothFilter] = useState<number | undefined>(undefined);
 
   const load = useCallback(async (pg = 1) => {
     try {
-      const data = await getVoterSlips(boothFilter, pg);
+      const data = await getVoterSlips(boothFilter, searchFilter, pg);
       setPage(data);
       setCurrentPage(pg);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [boothFilter]);
+  }, [boothFilter, searchFilter]);
 
   useEffect(() => { load(1); }, [load]);
 
-  const applyBooth = () => {
+  const applyFilters = () => {
+    const search = searchInput.trim();
     const n = boothInput.trim() ? parseInt(boothInput, 10) : undefined;
+    setSearchFilter(search ? search : undefined);
     setBoothFilter(n);
   };
 
@@ -69,23 +73,32 @@ export default function VoterSlipsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Booth filter */}
+      {/* Search + booth filters */}
       <View style={s.filterRow}>
         <TextInput
-          style={s.filterInput}
-          value={boothInput}
-          onChangeText={setBoothInput}
-          placeholder="Filter by booth number"
+          style={s.searchInput}
+          value={searchInput}
+          onChangeText={setSearchInput}
+          placeholder="Search name / EPIC / mobile"
           placeholderTextColor="#adb5bd"
-          keyboardType="numeric"
-          onSubmitEditing={applyBooth}
+          onSubmitEditing={applyFilters}
           returnKeyType="search"
         />
-        <TouchableOpacity style={s.filterBtn} onPress={applyBooth}>
+        <TextInput
+          style={s.boothInput}
+          value={boothInput}
+          onChangeText={setBoothInput}
+          placeholder="Booth"
+          placeholderTextColor="#adb5bd"
+          keyboardType="numeric"
+          onSubmitEditing={applyFilters}
+          returnKeyType="search"
+        />
+        <TouchableOpacity style={s.filterBtn} onPress={applyFilters}>
           <Ionicons name="search-outline" size={18} color="#fff" />
         </TouchableOpacity>
-        {boothFilter !== undefined && (
-          <TouchableOpacity style={s.clearBtn} onPress={() => { setBoothInput(''); setBoothFilter(undefined); }}>
+        {(boothFilter !== undefined || searchFilter !== undefined) && (
+          <TouchableOpacity style={s.clearBtn} onPress={() => { setSearchInput(''); setBoothInput(''); setSearchFilter(undefined); setBoothFilter(undefined); }}>
             <Ionicons name="close-circle" size={20} color="#adb5bd" />
           </TouchableOpacity>
         )}
@@ -215,7 +228,8 @@ const s = StyleSheet.create({
   printBtn:     { position: 'absolute', right: 16, top: 56, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: BRAND, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6 },
   printBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   filterRow:    { flexDirection: 'row', alignItems: 'center', margin: 12, gap: 8 },
-  filterInput:  { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#dee2e6', paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#212529' },
+  searchInput:  { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#dee2e6', paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#212529' },
+  boothInput:   { width: 90, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#dee2e6', paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#212529' },
   filterBtn:    { backgroundColor: BRAND, borderRadius: 10, padding: 10 },
   clearBtn:     { padding: 4 },
   card:         { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 8, elevation: 1 },

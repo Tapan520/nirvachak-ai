@@ -17,7 +17,7 @@ public class VoterSlipsController : ApiBaseController
     public VoterSlipsController(AppDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<IActionResult> GetSlips([FromQuery] int? booth, [FromQuery] int page = 1)
+    public async Task<IActionResult> GetSlips([FromQuery] int? booth, [FromQuery] string? search, [FromQuery] int page = 1)
     {
         var cId  = GetConstituencyId();
         var isSA = GetUserRole() == nameof(UserRole.SuperAdmin);
@@ -27,6 +27,12 @@ public class VoterSlipsController : ApiBaseController
         if (!isSA && cId.HasValue) q = q.Where(v => v.ConstituencyId == cId.Value);
         else if (!isSA) return Ok(new List<VoterSlipItem>());
         if (booth.HasValue) q = q.Where(v => v.BoothNumber == booth.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim();
+            q = q.Where(v => v.Name.Contains(s) || v.VoterId.Contains(s) ||
+                (v.MobileNumber != null && v.MobileNumber.Contains(s)));
+        }
 
         var total = await q.CountAsync();
         var items = await q

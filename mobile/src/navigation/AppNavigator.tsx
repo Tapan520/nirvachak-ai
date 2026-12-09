@@ -64,9 +64,13 @@ const TAB_ICONS: Record<string, string> = {
   'Election Day': 'checkmark-circle-outline',
   Grievances:   'alert-circle-outline',
   More:         'grid-outline',
+  Logout:       'log-out-outline',
 };
 
+const EmptyScreen = () => null;
+
 function MainTabs({ access }: { access: AccessResponse | null }) {
+  const { logout } = useAuth();
   const disabled = new Set((access?.disabledModules ?? []).map(x => x.toLowerCase()));
   const role = access?.role ?? '';
   const isSuperAdmin = access?.isSuperAdmin ?? false;
@@ -82,6 +86,7 @@ function MainTabs({ access }: { access: AccessResponse | null }) {
   const showElectionDay = !isVoterManager && hasModule('ElectionDay');
   const showGrievances = !isVoterManager && !isFieldWorker && !isBoothAgent && hasModule('Grievances');
   const showMore = !isVoterManager;
+  const showLogout = isVoterManager;
 
   const tabs = useMemo(() => {
     const items: Array<{ name: string; component: any }> = [];
@@ -91,12 +96,13 @@ function MainTabs({ access }: { access: AccessResponse | null }) {
     if (showElectionDay) items.push({ name: 'Election Day', component: ElectionDayScreen });
     if (showGrievances) items.push({ name: 'Grievances', component: GrievancesScreen });
     if (showMore) items.push({ name: 'More', component: MoreScreen });
+    if (showLogout) items.push({ name: 'Logout', component: EmptyScreen });
 
     // Fallback: if everything is hidden for a role/config, keep at least voter list when allowed.
     if (items.length === 0 && showVoters) items.push({ name: 'Voters', component: VoterListScreen });
 
     return items;
-  }, [showDashboard, showVoters, showVoterSlips, showElectionDay, showGrievances, showMore]);
+  }, [showDashboard, showVoters, showVoterSlips, showElectionDay, showGrievances, showMore, showLogout]);
 
   return (
     <Tab.Navigator
@@ -116,7 +122,17 @@ function MainTabs({ access }: { access: AccessResponse | null }) {
       })}
     >
       {tabs.map(t => (
-        <Tab.Screen key={t.name} name={t.name} component={t.component} />
+        <Tab.Screen
+          key={t.name}
+          name={t.name}
+          component={t.component}
+          listeners={t.name === 'Logout' ? {
+            tabPress: (e) => {
+              e.preventDefault();
+              void logout();
+            },
+          } : undefined}
+        />
       ))}
     </Tab.Navigator>
   );
